@@ -96,7 +96,8 @@ the repo checked out and Claude Code using its own local config:
     ```
 
 1. Run `_setup/claude-setup.sh`. It registers the GitHub MCP servers, asks once for this machine's
-   `settings.private.json` 1Password reference (blank skips it), pulls the file (asking first if a
+   `settings.private.json` 1Password reference (blank skips it; or pass it as the first argument,
+   which also works without a terminal, e.g. from Claude's `!`), pulls the file (asking first if a
    local copy differs), re-runs the filter on `settings.json`, and registers that file's `mcpServers`.
 1. Preview the stow, which changes nothing: `stow -n -v claude`. Every existing real file or directory
    in `~/.claude` that the package links (`settings.json`, `CLAUDE.md`, `remote-settings.json`,

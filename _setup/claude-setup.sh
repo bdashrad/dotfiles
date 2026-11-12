@@ -18,20 +18,29 @@ claude mcp get github &> /dev/null ||
 claude mcp get github-read-only &> /dev/null ||
   claude mcp add github-read-only -s user -- "${HOME}/bin/github-mcp" --read-only
 
-# settings.private.json (machine-specific auto mode rules and model) is gitignored. Ask once for the
-# 1Password reference to pull it from and keep it in this clone's git config, so vault and item names are
-# never committed. _tools/claude-private-sync.sh pull|push uses the same reference later.
+# settings.private.json (machine-specific auto mode rules and model) is gitignored. Take the 1Password
+# reference to pull it from as $1, or ask once, and keep it in this clone's git config, so vault and item
+# names are never committed. _tools/claude-private-sync.sh pull|push uses the same reference later.
+#   _setup/claude-setup.sh ['op://<vault>/<item>/<file>']
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 private="${repo}/claude/.claude/settings.private.json"
-op_ref="$(git -C "${repo}" config --get dotfiles.claudePrivateOpRef || true)"
+stored_ref="$(git -C "${repo}" config --get dotfiles.claudePrivateOpRef || true)"
+op_ref="${1:-${stored_ref}}"
 if [[ -z "${op_ref}" ]] && command -v op > /dev/null; then
-  read -r -p "1Password reference for settings.private.json (op://<vault>/<item>/<file>), blank to skip: " op_ref
-  if [[ "${op_ref}" == op://* ]]; then
-    git -C "${repo}" config dotfiles.claudePrivateOpRef "${op_ref}"
-  elif [[ -n "${op_ref}" ]]; then
-    echo "Not an op:// reference; skipping." >&2
-    op_ref=""
+  if [[ -t 0 ]]; then
+    read -r -p "1Password reference for settings.private.json (op://<vault>/<item>/<file>), blank to skip: " op_ref
+  else
+    echo "No 1Password reference for settings.private.json and no terminal to ask; pass it as the first argument." >&2
   fi
+fi
+# accept a reference wrapped in quotes; spaces inside it are fine unquoted
+op_ref="${op_ref#[\"\']}"
+op_ref="${op_ref%[\"\']}"
+if [[ -n "${op_ref}" && "${op_ref}" != op://* ]]; then
+  echo "Not an op:// reference; skipping." >&2
+  op_ref=""
+elif [[ -n "${op_ref}" && "${op_ref}" != "${stored_ref}" ]]; then
+  git -C "${repo}" config dotfiles.claudePrivateOpRef "${op_ref}"
 fi
 # pull also checks an existing file against 1Password and asks before changing it
 if [[ -n "${op_ref}" ]]; then
