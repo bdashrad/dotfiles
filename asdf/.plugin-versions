@@ -4,7 +4,6 @@ adr-tools            https://gitlab.com/td7x/asdf/adr-tools.git                 
 asdf-plugin-manager  https://github.com/asdf-community/asdf-plugin-manager.git  f1cc7390168e10e2f7ebc044293957fe72009d5b
 checkov              https://github.com/bosmak/asdf-checkov.git                 c292d1f213564a6751b6d404f772565dfdbb3a19
 colima               https://github.com/CrouchingMuppet/asdf-colima.git         de48b10c5b5d804f8389aac1ebb680d006597c6a
-gcloud               https://github.com/jthegedus/asdf-gcloud.git               00cdf065aaf10f07ff3da8eba59746526e6a93c4
 golang               https://github.com/asdf-community/asdf-golang.git          a75b761963d8e6eda1a185c73476da8a75b8d300
 helm                 https://github.com/Antiarchitect/asdf-helm.git             3a6dcbba19ca2a7c4bd7c43eb0e2a35736e6bce7
 infracost            https://github.com/dex4er/asdf-infracost.git               9fe8a17ce3eac1ed3a41c07cf670c6e83bd2325d

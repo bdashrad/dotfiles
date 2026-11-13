@@ -217,6 +217,11 @@ if confirm "Set up cloud / IaC (gcloud, terraform dotfiles and cloud-iac.Brewfil
     brew bundle install --file "${SCRIPT_DIR}/cloud-iac.Brewfile"
   fi
   stow {gcloud,terraform}
+  # gcloud comes from the gcloud-cli cask; add the components listed in the stowed gcloud package
+  if command -v gcloud &> /dev/null; then
+    title "Installing gcloud components"
+    grep -v '^#' "${HOME}/.config/gcloud/.default-cloud-sdk-components" | xargs gcloud components install --quiet
+  fi
 fi
 
 if confirm "Stow Go dotfiles? [y/N] "; then

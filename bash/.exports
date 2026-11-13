@@ -88,5 +88,10 @@ export KUBE_CONFIG_PATH=${HOME}/.kube/config
 # use new gcloud auth plugin
 export USE_GKE_GCLOUD_AUTH_PLUGIN=True
 
+# pin gcloud's python, which also skips the virtualenv the gcloud-cli cask re-enables on every install and
+# update; that venv's pyOpenSSL makes gcloud's urllib3 use ssl.PROTOCOL_TLSv1, which OpenSSL 4 removed
+[[ -x "${HOMEBREW_PREFIX}/opt/python@3.13/bin/python3.13" ]] &&
+  export CLOUDSDK_PYTHON="${HOMEBREW_PREFIX}/opt/python@3.13/bin/python3.13"
+
 # use colima for docker
 export DOCKER_HOST=unix://${HOME}/.colima/default/docker.sock
