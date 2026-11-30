@@ -277,6 +277,9 @@ cask "arc"
 cask "choosy"
 cask "firefox"
 cask "google-chrome", args: { adopt: true }
+cask "orion"
+cask "thebrowsercompany-dia"
+cask "zen"
 
 # communication
 cask "slack", args: { adopt: true }
