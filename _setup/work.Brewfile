@@ -20,5 +20,6 @@ cask "linear"
 cask "codex"
 
 # OneApp
-cask "dopplerhq/doppler/doppler", trusted: true
+# cask "dopplerhq/doppler/doppler", trusted: true
+brew "doppler"
 cask "vercel"
