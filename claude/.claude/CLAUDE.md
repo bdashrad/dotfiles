@@ -20,3 +20,7 @@
 * When I return, or at the end of the task, tell me that unsigned commits are waiting, list them, and give me the re-sign command so I can run it once 1Password is unlocked:
   `git rebase --force-rebase --gpg-sign --committer-date-is-author-date <base>`
   Then check with `git log --format='%h %G? %s' <base>..HEAD` (every commit should show `G`) before pushing.
+
+## Environment
+
+* GNU sed is first on the PATH, so use `sed -i` (no `''` argument), not the BSD/macOS form.
