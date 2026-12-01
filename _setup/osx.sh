@@ -695,6 +695,17 @@ defaults delete "com.apple.Spotlight" "NSStatusItem Visible Item-0"
 defaults write -g NSMenuEnableActionImages -bool NO
 
 ###############################################################################
+# Default apps                                                                #
+###############################################################################
+
+title "Default apps"
+
+# Open Markdown files in VS Code; macOS asks to confirm the change
+if command -v duti &> /dev/null; then
+  duti -s com.microsoft.VSCode net.daringfireball.markdown all
+fi
+
+###############################################################################
 # Kill affected applications                                                  #
 ###############################################################################
 
