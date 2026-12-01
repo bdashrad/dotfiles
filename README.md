@@ -22,7 +22,7 @@ Manage dotfiles, configs, etc. for macOS using bash, GNU stow, and more.
 Every top-level directory except `_setup/` and `_tools/` is a [stow](https://www.gnu.org/software/stow/)
 package whose contents mirror `$HOME`, e.g. `bash/.bashrc` links to `~/.bashrc`. A few differ:
 
-* `bin/` stows into `~/bin`, and `ssh/` into `~/.ssh`.
+* `bin/` stows into `~/bin`.
 * `gnupg/gpg-agent.conf` isn't stowed; the setup script fills in the Homebrew prefix and writes it to `~/.gnupg/`.
 * `iterm2/` stows `~/prefs`, which iTerm2 is configured to load its preferences from (and write them back to).
 * `claude/` is the Claude Code config; see [claude/README.md](claude/README.md).

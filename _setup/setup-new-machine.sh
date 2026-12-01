@@ -178,8 +178,9 @@ fi
 
 # ssh stuff
 title "Set up .ssh directory"
-mkdir -p "${HOME}/.ssh/control/"
-stow -t "${HOME}/.ssh" ssh
+# create config.d first so stow links its files instead of folding it into the repo
+mkdir -p "${HOME}"/.ssh/{control,config.d}
+stow ssh
 [[ ! -f "${HOME}/.ssh/authorized_keys" ]] && \
   curl -o "${HOME}/.ssh/authorized_keys" https://github.com/bdashrad.keys
 
