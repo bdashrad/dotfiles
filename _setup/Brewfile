@@ -54,7 +54,6 @@ brew "tsonglew/dutis/dutis", trusted: true
 
 # Install bash-completion
 brew "bash-completion@2"
-# brew "brew-cask-completion" # deprecated
 
 # Atuin puts your shell history in sqlite
 brew "atuin"
@@ -88,7 +87,7 @@ brew "bats-core"
 brew "devcontainer"
 brew "direnv"
 brew "jc"
-# brew "tmate" # deprecated
+# brew "tmate" # deprecated, leave out for now unless I want to run my own server
 
 # log parsing things
 # brew "logstalgia"
@@ -129,6 +128,10 @@ brew "tlrc" # tldr in rust
 
 # python things
 # cask "miniconda"
+uv "pygments" # pygmentize
+uv "petname"
+uv "yamale"
+uv "yamlfix"
 
 # install heroku-cli
 # tap "heroku/brew"
@@ -162,6 +165,10 @@ brew "pngcrush"
 brew "pngquant"
 cask "spotify"
 
+# PDF manipulation
+brew "poppler" # pdf tool
+brew "ocrmypdf" # pdf ocr tool
+
 # Install everything else
 brew "bat"
 brew "ncdu"
@@ -177,7 +184,6 @@ brew "watch"
 brew "powerline-go"
 
 # Install pgp stuff
-brew "gpg"
 brew "gnupg"
 brew "pinentry-mac"
 cask "keybase"
@@ -236,7 +242,6 @@ cask "logitune"
 cask "MonitorControl"
 # cask "oversight"
 go "github.com/catilac/plistwatch"
-brew "poppler" # pdf tool
 brew "lftp" # scriptable ftp/sftp client
 brew "rclone"
 # cask "cyberduck"

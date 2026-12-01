@@ -22,7 +22,6 @@ brew "tfupdate"
 brew "terraform-docs"
 brew "fujiwara/tap/tfstate-lookup", trusted: true
 brew "infracost"
-brew "terrascan"
 brew "zizmor" # GitHub Actions workflow security linter
 
 # policy management
@@ -38,4 +37,3 @@ brew "conftest"
 cask "gcloud-cli"
 # gcloud's python; bash/.exports pins CLOUDSDK_PYTHON to it
 brew "python@3.13"
-brew "cloud-sql-proxy"

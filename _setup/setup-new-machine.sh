@@ -161,6 +161,8 @@ if [[ "$(uname)" == "Darwin" ]]; then
   mkdir -p "${HOME}/.gnupg" && chmod 700 "${HOME}/.gnupg"
   "${HOMEBREW_PREFIX}/bin/gsed" "s@HOMEBREW_PREFIX@${HOMEBREW_PREFIX}@g" gnupg/gpg-agent.conf > ~/.gnupg/gpg-agent.conf
   gpgconf --kill gpg-agent
+  # GitHub's web-flow key, so `git log --show-signature` can verify commits made on github.com
+  curl -fsSL https://github.com/web-flow.gpg | gpg --import
 
   # iterm2
   title "Configuring iterm2."
@@ -192,62 +194,52 @@ ln -sfn "${HOMEBREW_PREFIX}/etc/bash_completion.d" "${HOME}/.local/share/bash-co
 title "Stow dotfiles"
 # create these first so stow links their files instead of folding the whole dir into the repo,
 # otherwise tools write credentials and runtime state into ~/.dotfiles
-mkdir -p "${HOME}"/{bin,.agents/skills,.claude,.codex,.colima,.config/gcloud}
-stow {agents,asdf,atuin,bash,blesh,btop,claude,git,linters,powerline-go,screen,tmux,vim}
-stow -t "${HOME}/bin/" bin
+mkdir -p "${HOME}"/{bin,prefs,.agents/skills,.claude,.codex,.colima,.docker,.homebrew,.terraform.d/plugin-cache}
+mkdir -p "${HOME}"/.config/{gcloud,iterm2}
+# stow every package, even for tools that aren't installed; their config sits unused until they are.
+# one at a time, since a conflict aborts the whole stow command
+packages=(agents asdf atuin bash blesh btop claude codex colima docker gcloud git golang linters powerline-go
+  ruby screen terraform tmux vim)
+if [[ "$(uname)" == "Darwin" ]]; then
+  packages+=(iterm2 rectangle)
+fi
+STOW_FAILED=()
+for pkg in "${packages[@]}"; do
+  stow "${pkg}" || STOW_FAILED+=("${pkg}")
+done
+stow -t "${HOME}/bin/" bin || STOW_FAILED+=(bin)
 # ble.sh needs the BSD stty, not the coreutils one from gnubin; absolute
 # symlinks can't be stowed, so link it directly
 ln -sfn /bin/stty "${HOME}/bin/stty"
 # blesh only stows the config; install ble.sh itself
 ./_setup/install-ble.sh
 
-if [[ "$(uname)" == "Darwin" ]]; then
-  stow {iterm2,rectangle}
-fi
-
 title "Configure dotfiles repo git filters and hooks"
 ./_setup/repo-setup.sh
 
-if confirm "Stow Codex dotfiles? [y/N] "; then
-  stow codex
-fi
-
-if confirm "Set up cloud / IaC (gcloud, terraform dotfiles and cloud-iac.Brewfile)? [y/N] "; then
+if confirm "Install cloud / IaC tools (cloud-iac.Brewfile)? [y/N] "; then
   if command -v brew &> /dev/null; then
     brew bundle install --file "${SCRIPT_DIR}/cloud-iac.Brewfile"
+    # gcloud comes from the cask and updates with `gcloud components update`
+    if command -v gcloud &> /dev/null; then
+      components=()
+      while read -r c; do components+=("${c}"); done < "${SCRIPT_DIR}/../gcloud/.config/gcloud/.default-cloud-sdk-components"
+      gcloud components install --quiet "${components[@]}"
+    fi
   fi
-  stow {gcloud,terraform}
-  # gcloud comes from the gcloud-cli cask; add the components listed in the stowed gcloud package
-  if command -v gcloud &> /dev/null; then
-    title "Installing gcloud components"
-    grep -v '^#' "${HOME}/.config/gcloud/.default-cloud-sdk-components" | xargs gcloud components install --quiet
-  fi
 fi
 
-if confirm "Stow Go dotfiles? [y/N] "; then
-  stow golang
-fi
-
-if confirm "Stow Ruby dotfiles? [y/N] "; then
-  stow ruby
-fi
-
-if confirm "Set up containers (docker, colima dotfiles and containers.Brewfile)? [y/N] "; then
+if confirm "Install container tools (containers.Brewfile)? [y/N] "; then
   if command -v brew &> /dev/null; then
     brew bundle install --file "${SCRIPT_DIR}/containers.Brewfile"
   fi
-  stow {docker,colima}
 fi
 
-if confirm "Set up Kubernetes tooling (kubernetes.Brewfile)? [y/N] "; then
+if confirm "Install Kubernetes tools (kubernetes.Brewfile)? [y/N] "; then
   if command -v brew &> /dev/null; then
+    # the Brewfile's krew plugins need krew and its plugin index first
+    brew install krew && kubectl-krew update
     brew bundle install --file "${SCRIPT_DIR}/kubernetes.Brewfile"
-  fi
-  # brew bundle can't manage krew plugins; update the list from a machine with
-  # `kubectl krew list > _setup/krew-plugins.txt`
-  if command -v kubectl-krew &> /dev/null; then
-    title "Installing krew plugins"
-    kubectl-krew install < "${SCRIPT_DIR}/krew-plugins.txt"
   fi
 fi
 
@@ -294,9 +286,10 @@ else
   echo "Review \`Gemfile\` for uninstalled ruby gems."
 fi
 
-# install pip and apps
-# sudo easy_install pip
-# ./pip-applications.sh
-
 # setup cpan
 cpan local::lib
+
+if (( ${#STOW_FAILED[@]} )); then
+  echo "These packages didn't stow, most likely because of existing files; preview with \`stow -n -v <pkg>\`:"
+  echo "  ${STOW_FAILED[*]}"
+fi
