@@ -57,7 +57,9 @@ which it doesn't install.
 | `kubernetes.Brewfile` | Kubernetes tools |
 | `vscode.Brewfile` | VS Code extensions |
 
-Install one by hand with `brew bundle install --file _setup/<name>.Brewfile`.
+Install one by hand with `brew bundle install --file _setup/<name>.Brewfile`. The `brew` function in
+`bash/.functions` puts Homebrew's bin first in `PATH` for `brew bundle`, so the `go` entries use Homebrew's
+go, not the asdf shim, which fails under brew's scrubbed `PATH`.
 
 ### `_tools/`
 

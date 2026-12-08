@@ -14,6 +14,12 @@ else
   exit 1
 fi
 
+# Homebrew's bin goes first so the Brewfiles' `go` entries find Homebrew's go: brew scrubs PATH, so the
+# asdf shim, which needs asdf on PATH, fails on reruns once asdf manages go
+brew_bundle() {
+  PATH="${HOMEBREW_PREFIX}/bin:${PATH}" brew bundle "$@"
+}
+
 # create XDG directories
 mkdir -p "${HOME}"/{.config,.cache,.local/{bin,share,state}}
 
@@ -104,7 +110,7 @@ if [[ "$(uname)" == "Darwin" ]]; then
 
   # install brew apps
   title "Installing brew apps..."
-  brew bundle --file "${SCRIPT_DIR}/Brewfile"
+  brew_bundle --file "${SCRIPT_DIR}/Brewfile"
 
   # Ensure Brew Bash is a valid shell option, then make it the login shell
   BASHPATH="${HOMEBREW_PREFIX}/bin/bash"
@@ -129,14 +135,14 @@ if [[ "$(uname)" == "Darwin" ]]; then
 
   if confirm "Install work applications? [y/N] "; then
     title "Install brew work.Brewfile"
-    brew bundle install --file "${SCRIPT_DIR}/work.Brewfile"
+    brew_bundle install --file "${SCRIPT_DIR}/work.Brewfile"
   else
     echo "Not installing, review \`./_setup/work.Brewfile\` to see if there is anything you want from there."
   fi
 
   if confirm "Install home applications? [y/N] "; then
     title "Install brew home.Brewfile"
-    brew bundle install --file "${SCRIPT_DIR}/home.Brewfile"
+    brew_bundle install --file "${SCRIPT_DIR}/home.Brewfile"
   else
     echo "Not installing, review \`./_setup/home.Brewfile\` to see if there is anything you want from there."
   fi
@@ -144,7 +150,7 @@ if [[ "$(uname)" == "Darwin" ]]; then
   # mas needs an App Store sign-in, and each app must already be owned by that Apple ID
   if confirm "Install Safari extensions? [y/N] "; then
     title "Install brew safari.Brewfile"
-    brew bundle install --file "${SCRIPT_DIR}/safari.Brewfile"
+    brew_bundle install --file "${SCRIPT_DIR}/safari.Brewfile"
   else
     echo "Not installing, review \`./_setup/safari.Brewfile\` to see if there is anything you want from there."
   fi
@@ -220,7 +226,7 @@ title "Configure dotfiles repo git filters and hooks"
 
 if confirm "Install cloud / IaC tools (cloud-iac.Brewfile)? [y/N] "; then
   if command -v brew &> /dev/null; then
-    brew bundle install --file "${SCRIPT_DIR}/cloud-iac.Brewfile"
+    brew_bundle install --file "${SCRIPT_DIR}/cloud-iac.Brewfile"
     # gcloud comes from the cask and updates with `gcloud components update`
     if command -v gcloud &> /dev/null; then
       components=()
@@ -232,7 +238,7 @@ fi
 
 if confirm "Install container tools (containers.Brewfile)? [y/N] "; then
   if command -v brew &> /dev/null; then
-    brew bundle install --file "${SCRIPT_DIR}/containers.Brewfile"
+    brew_bundle install --file "${SCRIPT_DIR}/containers.Brewfile"
   fi
 fi
 
@@ -240,7 +246,7 @@ if confirm "Install Kubernetes tools (kubernetes.Brewfile)? [y/N] "; then
   if command -v brew &> /dev/null; then
     # the Brewfile's krew plugins need krew and its plugin index first
     brew install krew && kubectl-krew update
-    brew bundle install --file "${SCRIPT_DIR}/kubernetes.Brewfile"
+    brew_bundle install --file "${SCRIPT_DIR}/kubernetes.Brewfile"
   fi
 fi
 

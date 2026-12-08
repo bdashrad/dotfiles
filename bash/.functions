@@ -116,14 +116,20 @@ function log() {
             xargs -I % sh -c 'git show --color=always % | less -R'"
 }
 
-# brew scrubs its env and ignores gh's keyring, so attestation verification
-# needs the token passed explicitly; scope it to `brew bundle` only
+# tweaks for `brew bundle` only:
+# * brew scrubs its env and ignores gh's keyring, so attestation verification
+#   needs the token passed explicitly
+# * Homebrew's bin goes first in PATH, so the Brewfile's `go` and `cargo` entries
+#   find Homebrew's go, not the asdf shim, which fails under brew's scrubbed PATH
 function brew() {
-  if [[ "$1" == "bundle" ]] && command -v gh >/dev/null 2>&1; then
-    HOMEBREW_GITHUB_API_TOKEN="$(gh auth token)" command brew "$@"
-  else
+  if [[ "$1" != "bundle" ]]; then
     command brew "$@"
+    return
   fi
+  local token=""
+  command -v gh >/dev/null 2>&1 && token="$(gh auth token 2>/dev/null)"
+  PATH="${HOMEBREW_PREFIX:-/opt/homebrew}/bin:${PATH}" \
+    HOMEBREW_GITHUB_API_TOKEN="${token:-${HOMEBREW_GITHUB_API_TOKEN:-}}" command brew "$@"
 }
 
 # validate puppet erb
