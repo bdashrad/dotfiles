@@ -128,10 +128,10 @@ brew "tlrc" # tldr in rust
 
 # python things
 # cask "miniconda"
-uv "pygments" # pygmentize
+brew "pygments" # pygmentize
 uv "petname"
-uv "yamale"
-uv "yamlfix"
+brew "yamale"
+brew "yamlfix"
 
 # install heroku-cli
 # tap "heroku/brew"
