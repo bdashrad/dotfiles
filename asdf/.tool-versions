@@ -15,7 +15,7 @@ polaris 8.5.5
 pre-commit 4.6.2
 python 3.14.0
 ruby 3.3.0
-terraform 1.16.5
+terraform 1.17.3
 action-validator 0.9.0
 terraform-docs 0.24.0
 actionlint 1.7.12
