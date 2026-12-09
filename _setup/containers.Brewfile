@@ -19,8 +19,8 @@ brew "lima-additional-guestagents"
 # cask "rancher"
 
 ## container security
-brew "anchore/grype/grype", trusted: true # vulnerability scanner for container images and filesystems
-brew "anchore/syft/syft", trusted: true  # generates SBOMs from container images and filesystems
+brew "grype" # vulnerability scanner for container images and filesystems
+brew "syft" # generates SBOMs from container images and filesystems
 brew "dive" # explore a docker image, layer contents, and discover ways to shrink your Docker image size
 brew "goodwithtech/r/dockle", trusted: true # container image linter for security best practices
 brew "snyk/tap/snyk", trusted: true
