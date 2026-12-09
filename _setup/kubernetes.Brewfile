@@ -8,6 +8,7 @@ brew "k9s" # kubernetes TUI
 # brew "kubectx"
 # brew "kube-ps1" # prefer powerline for now
 brew "kubie" # manage multiple kubernetes clusters and namespaces
+brew "kind" # local kubernetes clusters in containers; needs a docker runtime, e.g. colima from containers.Brewfile
 brew "krew" # kubectl plugin manager
 
 # helm
