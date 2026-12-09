@@ -211,7 +211,7 @@ mkdir -p "${HOME}"/{bin,prefs,.agents/skills,.claude,.codex,.colima,.docker,.ter
 mkdir -p "${HOME}"/.config/{gcloud,homebrew,iterm2}
 # stow every package, even for tools that aren't installed; their config sits unused until they are.
 # one at a time, since a conflict aborts the whole stow command
-packages=(agents asdf atuin bash blesh btop claude codex colima docker gcloud git golang linters powerline-go
+packages=(agents asdf atuin bash blesh btop claude codex colima docker gcloud git golang linters nodejs powerline-go
   ruby screen terraform tmux vim)
 if [[ "$(uname)" == "Darwin" ]]; then
   packages+=(iterm2 rectangle)

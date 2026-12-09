@@ -1,0 +1,5 @@
+# nodeenv config; pre-commit uses nodeenv to install node for node hooks.
+# Its default, `latest`, takes the newest entry in nodejs.org's index, which can be a prerelease
+# (e.g. v27.0.0-alpha) that nodeenv 1.10 fails to parse, so use the latest LTS release instead
+[nodeenv]
+node = lts
