@@ -201,8 +201,8 @@ ln -sfn "${HOMEBREW_PREFIX}/etc/bash_completion.d" "${HOME}/.local/share/bash-co
 title "Stow dotfiles"
 # create these first so stow links their files instead of folding the whole dir into the repo,
 # otherwise tools write credentials and runtime state into ~/.dotfiles
-mkdir -p "${HOME}"/{bin,prefs,.agents/skills,.claude,.codex,.colima,.docker,.homebrew,.terraform.d/plugin-cache}
-mkdir -p "${HOME}"/.config/{gcloud,iterm2}
+mkdir -p "${HOME}"/{bin,prefs,.agents/skills,.claude,.codex,.colima,.docker,.terraform.d/plugin-cache}
+mkdir -p "${HOME}"/.config/{gcloud,homebrew,iterm2}
 # stow every package, even for tools that aren't installed; their config sits unused until they are.
 # one at a time, since a conflict aborts the whole stow command
 packages=(agents asdf atuin bash blesh btop claude codex colima docker gcloud git golang linters powerline-go
