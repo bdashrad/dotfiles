@@ -20,6 +20,9 @@ brew_bundle() {
   PATH="${HOMEBREW_PREFIX}/bin:${PATH}" brew bundle "$@"
 }
 
+# roles accepted below go into the global Brewfile (see bin/brew-roles)
+ROLES=()
+
 # create XDG directories
 mkdir -p "${HOME}"/{.config,.cache,.local/{bin,share,state}}
 
@@ -136,6 +139,7 @@ if [[ "$(uname)" == "Darwin" ]]; then
   if confirm "Install work applications? [y/N] "; then
     title "Install brew work.Brewfile"
     brew_bundle install --file "${SCRIPT_DIR}/work.Brewfile"
+    ROLES+=(work)
   else
     echo "Not installing, review \`./_setup/work.Brewfile\` to see if there is anything you want from there."
   fi
@@ -143,6 +147,7 @@ if [[ "$(uname)" == "Darwin" ]]; then
   if confirm "Install home applications? [y/N] "; then
     title "Install brew home.Brewfile"
     brew_bundle install --file "${SCRIPT_DIR}/home.Brewfile"
+    ROLES+=(home)
   else
     echo "Not installing, review \`./_setup/home.Brewfile\` to see if there is anything you want from there."
   fi
@@ -151,6 +156,7 @@ if [[ "$(uname)" == "Darwin" ]]; then
   if confirm "Install Safari extensions? [y/N] "; then
     title "Install brew safari.Brewfile"
     brew_bundle install --file "${SCRIPT_DIR}/safari.Brewfile"
+    ROLES+=(safari)
   else
     echo "Not installing, review \`./_setup/safari.Brewfile\` to see if there is anything you want from there."
   fi
@@ -227,6 +233,7 @@ title "Configure dotfiles repo git filters and hooks"
 if confirm "Install cloud / IaC tools (cloud-iac.Brewfile)? [y/N] "; then
   if command -v brew &> /dev/null; then
     brew_bundle install --file "${SCRIPT_DIR}/cloud-iac.Brewfile"
+    ROLES+=(cloud-iac)
     # gcloud comes from the cask and updates with `gcloud components update`
     if command -v gcloud &> /dev/null; then
       components=()
@@ -239,6 +246,7 @@ fi
 if confirm "Install container tools (containers.Brewfile)? [y/N] "; then
   if command -v brew &> /dev/null; then
     brew_bundle install --file "${SCRIPT_DIR}/containers.Brewfile"
+    ROLES+=(containers)
   fi
 fi
 
@@ -247,8 +255,13 @@ if confirm "Install Kubernetes tools (kubernetes.Brewfile)? [y/N] "; then
     # the Brewfile's krew plugins need krew and its plugin index first
     brew install krew && kubectl-krew update
     brew_bundle install --file "${SCRIPT_DIR}/kubernetes.Brewfile"
+    ROLES+=(kubernetes)
   fi
 fi
+
+title "Write the global Brewfile"
+# add, not set, so a rerun that skips a role doesn't drop it; `brew-roles remove` drops one
+./bin/brew-roles add "${ROLES[@]+"${ROLES[@]}"}"
 
 title "Install asdf plugins and tools"
 # bootstrap asdf-plugin-manager at the ref and version pinned in the stowed asdf package, then let it

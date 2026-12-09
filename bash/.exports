@@ -16,6 +16,10 @@ command -v bat >/dev/null 2>&1 && export HOMEBREW_BAT=1
 # Verify all brew packages
 export HOMEBREW_VERIFY_ATTESTATIONS=1
 
+# `brew bundle cleanup` leaves Mac App Store apps alone; the base Brewfile has mas entries, so it would
+# otherwise flag every App Store app no Brewfile lists
+export HOMEBREW_BUNDLE_CLEANUP_NO_MAS=1
+
 # Homebrew's user config (brew.env, the global Brewfile, and services/*.env) is ${XDG_CONFIG_HOME}/homebrew.
 # bin/brew sets HOMEBREW_USER_CONFIG_HOME itself from XDG_CONFIG_HOME, so exporting it here has no effect
 

@@ -61,6 +61,30 @@ Install one by hand with `brew bundle install --file _setup/<name>.Brewfile`. Th
 `bash/.functions` puts Homebrew's bin first in `PATH` for `brew bundle`, so the `go` entries use Homebrew's
 go, not the asdf shim, which fails under brew's scrubbed `PATH`.
 
+#### Roles and the global Brewfile
+
+Each Brewfile other than `Brewfile` is a role. The setup script records the roles you accept in a generated
+global Brewfile, `~/.config/homebrew/Brewfile`, which `brew bundle --global` reads. It isn't in the repo: it loads
+`Brewfile` and each role's Brewfile from `_setup/`, so edits there apply right away. Manage it with
+`brew-roles` (from `bin/`):
+
+```sh
+brew-roles                       # this machine's roles
+brew-roles available             # every role
+brew-roles add kubernetes vscode
+brew-roles remove safari
+```
+
+Then `brew bundle install --global`, `brew bundle check --global`, and `brew bundle cleanup --global` cover
+exactly this machine's roles. Without `--force`, cleanup only lists what it would remove. It skips taps of
+roles you don't have, so they don't need to be trusted.
+
+Cleanup also removes VS Code extensions, krew plugins, and `go`, `cargo`, and `uv` tools that no Brewfile in
+the global Brewfile lists, but only for types that have at least one entry there. So add `vscode` only on
+machines where `vscode.Brewfile` should be the full extension list. `bash/.exports` sets
+`HOMEBREW_BUNDLE_CLEANUP_NO_MAS`, so cleanup never touches Mac App Store apps: `Brewfile` has `mas` entries,
+so it would otherwise flag every App Store app no Brewfile lists.
+
 ### `_tools/`
 
 Run occasionally, or by git and pre-commit, not during setup.
@@ -110,10 +134,10 @@ Things this repo doesn't cover, to carry over from the old machine.
 * [ ] `~/.extra`, `~/.override.local`, `~/.gitconfig.local`, and `~/.ssh/config.d/`
 * [ ] atuin: `atuin login` to sync shell history
 * [ ] Sign in to CLIs: `gh auth login`, `gcloud auth login`, 1Password CLI, and kube contexts
-* [ ] Apps and packages not in a Brewfile: on the old machine, run
-  `brew bundle cleanup --file=<(cat _setup/Brewfile _setup/*.Brewfile)` and answer no at the prompt. Without
-  `--force` it only lists the formulae, casks, taps, and Mac App Store apps no Brewfile mentions; add any you
-  want to one. It fails on taps that aren't trusted on that machine, so leave out Brewfiles you didn't install
+* [ ] Apps and packages not in a Brewfile: on the old machine, run `brew bundle cleanup --global` (see
+  [Roles and the global Brewfile](#roles-and-the-global-brewfile)). Without `--force` it only lists the
+  formulae, casks, taps, and tools none of that machine's Brewfiles mention; add any you want to one. Run
+  `brew bundle cleanup --global --mas` to list Mac App Store apps as well
 * [ ] krew plugins, on machines with Kubernetes: add any from `kubectl krew list` to `kubernetes.Brewfile`
 * [ ] Global npm packages (`npm list -g --depth=0`): add the tools you want to a Brewfile or, if asdf has a
   plugin, `asdf/.tool-versions`. Add gems (`gem list`) to `Gemfile`
