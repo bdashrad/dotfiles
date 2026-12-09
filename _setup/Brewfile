@@ -188,6 +188,9 @@ brew "gnupg"
 brew "pinentry-mac"
 cask "keybase"
 
+# Sigstore: verify signatures, certificates, and attestations on blobs and container images
+brew "cosign"
+
 # Install compression stuff
 brew "p7zip"
 brew "xz"
