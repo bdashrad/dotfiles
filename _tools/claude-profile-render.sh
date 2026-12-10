@@ -27,7 +27,7 @@ target="${target_dir}/settings.json"
 
 cd "${repo}"
 if [[ ! -f "${private}" ]]; then
-  echo "Error: ${repo}/${private} not found; run _setup/claude-setup.sh --profile ${profile}" >&2
+  echo "Error: ${repo}/${private} not found; run _setup/claude-profile.sh ${profile}" >&2
   exit 1
 fi
 excluded="$(jq -c '.excludeHooks // [] | if type == "array" then . else [] end' "${private}")"

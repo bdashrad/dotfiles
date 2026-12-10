@@ -66,7 +66,7 @@ Settings for claude code and claude desktop.
 | `.claude/settings.json` | yes (filtered) | shared settings: hooks, permissions, plugins, status line |
 | `.claude/automode.dotfiles.json` | yes | shared auto mode `environment` entries |
 | `.claude/settings.private.json` | no (gitignored) | this machine's `model`, auto mode `environment` entries, and `mcpServers` |
-| `.claude/settings.<profile>.private.json` | no (gitignored) | the same for a [second account](#second-account-profile), plus `excludeHooks` |
+| `.claude/settings.<profile>.private.json` | no (gitignored) | the same for a [profile](#profiles), plus `excludeHooks` |
 
 * A git clean/smudge filter ([`_tools/claude-settings-filter.sh`](../_tools/claude-settings-filter.sh),
   wired up by `.gitattributes`) strips `model` and `autoMode.environment` from `settings.json` on
@@ -125,34 +125,54 @@ Claude Code's auto mode blocks Claude from changing its own configuration: `sett
 When a step does that, give the user the command to run with a `!` prefix instead of running it or
 working around the block.
 
-## Second account (profile)
+## Profiles
 
-A second Claude Code account runs from its own config directory, `~/.claude-<profile>`, through
-`CLAUDE_CONFIG_DIR`. It has its own login, history, `.claude.json`, and MCP servers. `claude-work` (in
-[`bash/.functions`](../bash/.functions)) is the work account.
+A profile is another Claude Code account that runs from its own config directory, `~/.claude-<profile>`,
+through `CLAUDE_CONFIG_DIR`. It has its own login, history, `.claude.json`, and MCP servers.
 
-The filter can smudge only one `settings.json` per clone, so a profile's `settings.json` is a generated
-real file, not a stowed link. [`_tools/claude-profile-render.sh`](../_tools/claude-profile-render.sh)
-builds it from the cleaned shared `settings.json`, smudged with `settings.<profile>.private.json` instead
-of `settings.private.json`. It also drops every hook whose `command` is listed in that file's
-`excludeHooks`. `claude-work` re-renders on each launch, so `/model` or `/config` changes made in the
-profile don't last. Put lasting ones in the profile's private file.
+### Create a profile
 
-```json
-{
-  "model": "opus",
-  "autoMode": { "environment": ["..."] },
-  "mcpServers": { "terraform": { "...": "..." } },
-  "excludeHooks": ["$HOME/.claude/hooks/doppler-ask.sh"]
-}
+```shell
+_setup/claude-profile.sh <profile> ['op://<vault>/<item>/<file>']
 ```
 
-Set one up with `_setup/claude-setup.sh --profile <profile> ['op://...']`. It stows the shared files
-(`CLAUDE.md`, `hooks`, `rules`, `statusline`, ...) into `~/.claude-<profile>`, skipping `settings*.json`
-and `automode.dotfiles.json`. Then it pulls the private file from 1Password (the reference is kept in
-`git config dotfiles.<profile>.claudePrivateOpRef`), renders, and registers the GitHub servers and the
-file's `mcpServers` in that profile. Back the file up with `_tools/claude-private-sync.sh push <profile>`.
-Plugins, claude.ai connectors, and `skills/synced` are per account.
+[`_setup/claude-profile.sh`](../_setup/claude-profile.sh) is safe to re-run. It:
+
+1. Stows the shared files (`CLAUDE.md`, `hooks`, `rules`, `statusline`, ...) into `~/.claude-<profile>`,
+   skipping `settings*.json` and `automode.dotfiles.json`.
+1. Runs `claude-setup.sh --profile <profile>`, which pulls the overlay, `settings.<profile>.private.json`,
+   from 1Password when there's a reference (kept in `git config dotfiles.<profile>.claudePrivateOpRef`),
+   and registers the GitHub servers and the overlay's `mcpServers` in that profile.
+1. Creates an empty overlay if there's still none.
+1. Renders the profile's `settings.json`.
+
+Then open a new shell and run `claude-<profile>` to log in. Plugins, claude.ai connectors, and
+`skills/synced` are per account.
+
+### How it works
+
+* **Overlay:** `settings.<profile>.private.json` is gitignored and holds the profile's `model`, auto mode
+  `environment` entries, `mcpServers`, and `excludeHooks`. Back it up with
+  `_tools/claude-private-sync.sh push <profile>`.
+
+    ```json
+    {
+      "model": "opus",
+      "autoMode": { "environment": ["..."] },
+      "mcpServers": { "terraform": { "...": "..." } },
+      "excludeHooks": ["$HOME/.claude/hooks/doppler-ask.sh"]
+    }
+    ```
+
+* **Settings:** the filter can smudge only one `settings.json` per clone, so a profile's `settings.json`
+  is a generated real file, not a stowed link.
+  [`_tools/claude-profile-render.sh`](../_tools/claude-profile-render.sh) builds it from the cleaned shared
+  `settings.json`, smudged with the overlay instead of `settings.private.json`, and drops every hook whose
+  `command` is listed in `excludeHooks`.
+* **Command:** [`bash/.functions`](../bash/.functions) defines `claude-profile <profile> [args]`, plus a
+  `claude-<profile>` shortcut for each overlay it finds, so profile names never appear in this repo. Both
+  re-render on each launch, so `/model` or `/config` changes made in a profile don't last. Put lasting
+  ones in the overlay.
 
 ## Maintenance
 

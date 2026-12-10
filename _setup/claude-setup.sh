@@ -7,9 +7,8 @@
 #   _setup/claude-setup.sh ['op://<vault>/<item>/<file>']
 #   _setup/claude-setup.sh --profile <name> ['op://<vault>/<item>/<file>']
 #
-# --profile sets up a second Claude Code account in ~/.claude-<name> (run it as claude-<name>, see
-# bash/.functions): links the shared files there with stow, pulls settings.<name>.private.json, renders
-# its settings.json with _tools/claude-profile-render.sh, and registers MCP servers in that profile.
+# --profile does the same for a profile's config directory, ~/.claude-<name>, and its
+# settings.<name>.private.json. Set up profiles with _setup/claude-profile.sh, which runs this.
 
 set -euo pipefail
 
@@ -23,9 +22,7 @@ if [[ "${1:-}" == "--profile" ]]; then
   shift 2
 fi
 
-deps=(claude gh jq)
-[[ -n "${profile}" ]] && deps+=(stow)
-for dep in "${deps[@]}"; do
+for dep in claude gh jq; do
   command -v "${dep}" > /dev/null || { echo "Error: \`${dep}\` not found in \$PATH." >&2; exit 1; }
 done
 
@@ -39,10 +36,6 @@ else
   # every claude command below (mcp add, mcp list) acts on this profile
   export CLAUDE_CONFIG_DIR="${HOME}/.claude-${profile}"
   mkdir -p "${CLAUDE_CONFIG_DIR}"
-  # link CLAUDE.md, hooks, rules, statusline, ...; settings.json is rendered instead (below)
-  # (--ignore matches basenames; ^settings keeps remote-settings.json linked)
-  stow -d "${repo}/claude" -t "${CLAUDE_CONFIG_DIR}" --ignore='^settings.*\.json' \
-    --ignore='^automode\.dotfiles\.json' .claude
 fi
 
 # bin/github-mcp runs the official github-mcp-server with the gh login token
@@ -79,14 +72,6 @@ fi
 if [[ -n "${op_ref}" ]]; then
   "${repo}/_tools/claude-private-sync.sh" pull ${profile:+"${profile}"} ||
     echo "Could not pull $(basename "${private}"); skipping." >&2
-fi
-
-if [[ -n "${profile}" ]]; then
-  if [[ -f "${private}" ]]; then
-    "${repo}/_tools/claude-profile-render.sh" "${profile}"
-  else
-    echo "No ${private}; create it, then run _tools/claude-profile-render.sh ${profile}" >&2
-  fi
 fi
 
 # user-scoped MCP servers, from the private file's mcpServers (same shape as ~/.claude.json); the settings

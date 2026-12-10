@@ -32,9 +32,11 @@ for dep in op jq; do
   command -v "${dep}" > /dev/null || { echo "Error: \`${dep}\` not found in \$PATH." >&2; exit 1; }
 done
 
+setup_cmd="claude-setup.sh"
+[[ -n "${profile}" ]] && setup_cmd="claude-profile.sh ${profile}"
 ref="$(git -C "${repo}" config --get "${ref_key}" || true)"
 if [[ "${ref}" != op://* ]]; then
-  echo "Error: no 1Password reference set; run _setup/claude-setup.sh${profile:+ --profile ${profile}} or:" >&2
+  echo "Error: no 1Password reference set; run _setup/${setup_cmd} or:" >&2
   echo "  git -C ${repo} config ${ref_key} 'op://<vault>/<item>/<file>'" >&2
   exit 1
 fi

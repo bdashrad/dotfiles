@@ -300,9 +300,23 @@ jq_sample() {
   jq 'walk(if type == "array" then (if length > 0 then [.[0]] else . end) else . end)'
 }
 
-# Claude Code with the second (work) account (config in ~/.claude-work). Re-renders that profile's
-# settings.json from the shared one first; see claude/README.md "Second account (profile)"
-function claude-work() {
-  "${HOME}/.dotfiles/_tools/claude-profile-render.sh" work || return
-  CLAUDE_CONFIG_DIR="${HOME}/.claude-work" claude "$@"
+# Claude Code with another account's profile (config in ~/.claude-<name>; see claude/README.md
+# "Profiles"). Re-renders that profile's settings.json from the shared one first.
+#   claude-profile <name> [claude args...]
+function claude-profile() {
+  local name="${1:?usage: claude-profile <name> [claude args...]}"
+  shift
+  "${HOME}/.dotfiles/_tools/claude-profile-render.sh" "${name}" || return
+  CLAUDE_CONFIG_DIR="${HOME}/.claude-${name}" claude "$@"
 }
+
+# a claude-<name> shortcut for each profile with an overlay (claude/.claude/settings.<name>.private.json,
+# gitignored), so profile names never appear in this repo
+for _claude_overlay in "${HOME}"/.dotfiles/claude/.claude/settings.*.private.json; do
+  [[ -f "${_claude_overlay}" ]] || continue
+  _claude_name="${_claude_overlay##*/settings.}"
+  _claude_name="${_claude_name%.private.json}"
+  [[ "${_claude_name}" =~ ^[a-z0-9-]+$ ]] || continue
+  eval "function claude-${_claude_name}() { claude-profile ${_claude_name} \"\$@\"; }"
+done
+unset _claude_overlay _claude_name
