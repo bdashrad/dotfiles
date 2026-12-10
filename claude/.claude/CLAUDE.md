@@ -3,7 +3,7 @@
 ## Communication
 
 * Be concise. No preamble.
-* No emojis unless I ask.
+* In commit messages and PR titles, emojis such as gitmoji are fine. Leave them out only where the repo has a rule against them.
 * When in doubt, ask before making irreversible changes.
 
 ## Writing
