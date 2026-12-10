@@ -5514,7 +5514,6 @@
 	<real>604800</real>
 	<key>ToolbeltTools</key>
 	<array>
-		<string>Profiles</string>
 		<string>Session Status</string>
 	</array>
 	<key>UseRecommendedAIModel</key>
