@@ -7,7 +7,8 @@
 
 set -euo pipefail
 
-private=claude/.claude/settings.private.json
+# CLAUDE_SETTINGS_PRIVATE lets _tools/claude-profile-render.sh smudge with a profile's private file
+private="${CLAUDE_SETTINGS_PRIVATE:-claude/.claude/settings.private.json}"
 shared=claude/.claude/automode.dotfiles.json
 
 # print a file's autoMode.environment as a JSON array, or [] if missing/invalid

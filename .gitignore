@@ -19,3 +19,4 @@ sublime/User/oscrypto-ca-bundle.crt
 
 # claude: machine-specific settings merged in by the claude-settings git filter
 claude/.claude/settings.private.json
+claude/.claude/settings.*.private.json

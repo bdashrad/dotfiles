@@ -1,28 +1,41 @@
 #!/usr/bin/env bash
 
-# Sync claude/.claude/settings.private.json with the 1Password document this clone points at.
-# The secret reference lives only in this clone's git config, so vault and item names are never committed:
-#   git config dotfiles.claudePrivateOpRef 'op://<vault>/<item>/<file>'
+# Sync claude/.claude/settings.private.json (or a profile's settings.<profile>.private.json) with the
+# 1Password document this clone points at. The secret reference lives only in this clone's git config, so
+# vault and item names are never committed:
+#   git config dotfiles.claudePrivateOpRef 'op://<vault>/<item>/<file>'                # default
+#   git config dotfiles.<profile>.claudePrivateOpRef 'op://<vault>/<item>/<file>'      # profile
 #
 # Usage:
-#   claude-private-sync.sh pull   # 1Password -> local file, then re-smudge settings.json; if the local file
-#                                 # differs, asks to vimdiff, overwrite, or keep it
-#   claude-private-sync.sh push   # local file -> 1Password document (overwrites it)
+#   claude-private-sync.sh pull [profile]   # 1Password -> local file, then re-smudge settings.json (or
+#                                           # re-render the profile's); if the local file differs, asks to
+#                                           # vimdiff, overwrite, or keep it
+#   claude-private-sync.sh push [profile]   # local file -> 1Password document (overwrites it)
 
 set -euo pipefail
 
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-private="${repo}/claude/.claude/settings.private.json"
 settings=claude/.claude/settings.json
+profile="${2:-}"
+if [[ -z "${profile}" ]]; then
+  private="${repo}/claude/.claude/settings.private.json"
+  ref_key=dotfiles.claudePrivateOpRef
+elif [[ "${profile}" =~ ^[a-z0-9-]+$ ]]; then
+  private="${repo}/claude/.claude/settings.${profile}.private.json"
+  ref_key="dotfiles.${profile}.claudePrivateOpRef"
+else
+  echo "Error: profile must be lowercase letters, digits, and hyphens." >&2
+  exit 1
+fi
 
 for dep in op jq; do
   command -v "${dep}" > /dev/null || { echo "Error: \`${dep}\` not found in \$PATH." >&2; exit 1; }
 done
 
-ref="$(git -C "${repo}" config --get dotfiles.claudePrivateOpRef || true)"
+ref="$(git -C "${repo}" config --get "${ref_key}" || true)"
 if [[ "${ref}" != op://* ]]; then
-  echo "Error: no 1Password reference set; run _setup/claude-setup.sh or:" >&2
-  echo "  git -C ${repo} config dotfiles.claudePrivateOpRef 'op://<vault>/<item>/<file>'" >&2
+  echo "Error: no 1Password reference set; run _setup/claude-setup.sh${profile:+ --profile ${profile}} or:" >&2
+  echo "  git -C ${repo} config ${ref_key} 'op://<vault>/<item>/<file>'" >&2
   exit 1
 fi
 
@@ -62,7 +75,7 @@ case "${1:-}" in
       esac
       if ! cmp -s "${private}" "${remote}" 2> /dev/null; then
         echo "Local and 1Password still differ. To make 1Password match local, run:"
-        echo "  ${repo}/_tools/claude-private-sync.sh push"
+        echo "  ${repo}/_tools/claude-private-sync.sh push${profile:+ ${profile}}"
       fi
     else
       cp "${remote}" "${private}"
@@ -70,8 +83,11 @@ case "${1:-}" in
     fi
     chmod 600 "${private}"
 
+    # a profile's settings.json is generated, not smudged
+    if [[ -n "${profile}" ]]; then
+      "${repo}/_tools/claude-profile-render.sh" "${profile}"
     # re-smudge settings.json if the filter is set up and the file has no local edits
-    if git -C "${repo}" config --get filter.claude-settings.smudge > /dev/null &&
+    elif git -C "${repo}" config --get filter.claude-settings.smudge > /dev/null &&
       git -C "${repo}" diff --quiet -- "${settings}"; then
       rm "${repo}/${settings}"
       git -C "${repo}" checkout -- "${settings}"
@@ -88,7 +104,7 @@ case "${1:-}" in
     echo "Updated 1Password document from ${private}"
     ;;
   *)
-    echo "usage: $0 pull|push" >&2
+    echo "usage: $0 pull|push [profile]" >&2
     exit 1
     ;;
 esac

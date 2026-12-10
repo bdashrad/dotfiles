@@ -3,12 +3,47 @@
 # Configure Claude Code pieces that can't be stowed.
 # User-scoped MCP servers live in ~/.claude.json (per-machine state), so register them here.
 # Safe to re-run: existing servers are left alone.
+#
+#   _setup/claude-setup.sh ['op://<vault>/<item>/<file>']
+#   _setup/claude-setup.sh --profile <name> ['op://<vault>/<item>/<file>']
+#
+# --profile sets up a second Claude Code account in ~/.claude-<name> (run it as claude-<name>, see
+# bash/.functions): links the shared files there with stow, pulls settings.<name>.private.json, renders
+# its settings.json with _tools/claude-profile-render.sh, and registers MCP servers in that profile.
 
 set -euo pipefail
 
-for dep in claude gh jq; do
+profile=""
+if [[ "${1:-}" == "--profile" ]]; then
+  profile="${2:-}"
+  if [[ ! "${profile}" =~ ^[a-z0-9-]+$ ]]; then
+    echo "Error: --profile needs a name of lowercase letters, digits, and hyphens." >&2
+    exit 1
+  fi
+  shift 2
+fi
+
+deps=(claude gh jq)
+[[ -n "${profile}" ]] && deps+=(stow)
+for dep in "${deps[@]}"; do
   command -v "${dep}" > /dev/null || { echo "Error: \`${dep}\` not found in \$PATH." >&2; exit 1; }
 done
+
+repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+if [[ -z "${profile}" ]]; then
+  private="${repo}/claude/.claude/settings.private.json"
+  ref_key=dotfiles.claudePrivateOpRef
+else
+  private="${repo}/claude/.claude/settings.${profile}.private.json"
+  ref_key="dotfiles.${profile}.claudePrivateOpRef"
+  # every claude command below (mcp add, mcp list) acts on this profile
+  export CLAUDE_CONFIG_DIR="${HOME}/.claude-${profile}"
+  mkdir -p "${CLAUDE_CONFIG_DIR}"
+  # link CLAUDE.md, hooks, rules, statusline, ...; settings.json is rendered instead (below)
+  # (--ignore matches basenames; ^settings keeps remote-settings.json linked)
+  stow -d "${repo}/claude" -t "${CLAUDE_CONFIG_DIR}" --ignore='^settings.*\.json' \
+    --ignore='^automode\.dotfiles\.json' .claude
+fi
 
 # bin/github-mcp runs the official github-mcp-server with the gh login token
 gh auth status &> /dev/null || gh auth login
@@ -18,19 +53,17 @@ claude mcp get github &> /dev/null ||
 claude mcp get github-read-only &> /dev/null ||
   claude mcp add github-read-only -s user -- "${HOME}/bin/github-mcp" --read-only
 
-# settings.private.json (machine-specific auto mode rules and model) is gitignored. Take the 1Password
-# reference to pull it from as $1, or ask once, and keep it in this clone's git config, so vault and item
-# names are never committed. _tools/claude-private-sync.sh pull|push uses the same reference later.
-#   _setup/claude-setup.sh ['op://<vault>/<item>/<file>']
-repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-private="${repo}/claude/.claude/settings.private.json"
-stored_ref="$(git -C "${repo}" config --get dotfiles.claudePrivateOpRef || true)"
+# The private settings file (machine- or profile-specific auto mode rules, model, MCP servers) is
+# gitignored. Take the 1Password reference to pull it from as $1, or ask once, and keep it in this clone's
+# git config, so vault and item names are never committed. _tools/claude-private-sync.sh pull|push uses the
+# same reference later.
+stored_ref="$(git -C "${repo}" config --get "${ref_key}" || true)"
 op_ref="${1:-${stored_ref}}"
 if [[ -z "${op_ref}" ]] && command -v op > /dev/null; then
   if [[ -t 0 ]]; then
-    read -r -p "1Password reference for settings.private.json (op://<vault>/<item>/<file>), blank to skip: " op_ref
+    read -r -p "1Password reference for $(basename "${private}") (op://<vault>/<item>/<file>), blank to skip: " op_ref
   else
-    echo "No 1Password reference for settings.private.json and no terminal to ask; pass it as the first argument." >&2
+    echo "No 1Password reference for $(basename "${private}") and no terminal to ask; pass it as an argument." >&2
   fi
 fi
 # accept a reference wrapped in quotes; spaces inside it are fine unquoted
@@ -40,15 +73,24 @@ if [[ -n "${op_ref}" && "${op_ref}" != op://* ]]; then
   echo "Not an op:// reference; skipping." >&2
   op_ref=""
 elif [[ -n "${op_ref}" && "${op_ref}" != "${stored_ref}" ]]; then
-  git -C "${repo}" config dotfiles.claudePrivateOpRef "${op_ref}"
+  git -C "${repo}" config "${ref_key}" "${op_ref}"
 fi
 # pull also checks an existing file against 1Password and asks before changing it
 if [[ -n "${op_ref}" ]]; then
-  "${repo}/_tools/claude-private-sync.sh" pull || echo "Could not pull settings.private.json; skipping." >&2
+  "${repo}/_tools/claude-private-sync.sh" pull ${profile:+"${profile}"} ||
+    echo "Could not pull $(basename "${private}"); skipping." >&2
 fi
 
-# machine-specific user-scoped MCP servers, from settings.private.json's mcpServers (same shape as
-# ~/.claude.json); the settings filter ignores this key, so it never reaches settings.json
+if [[ -n "${profile}" ]]; then
+  if [[ -f "${private}" ]]; then
+    "${repo}/_tools/claude-profile-render.sh" "${profile}"
+  else
+    echo "No ${private}; create it, then run _tools/claude-profile-render.sh ${profile}" >&2
+  fi
+fi
+
+# user-scoped MCP servers, from the private file's mcpServers (same shape as ~/.claude.json); the settings
+# filter and the profile render ignore this key, so it never reaches settings.json
 if [[ -f "${private}" ]]; then
   while IFS=$'\t' read -r name config; do
     claude mcp get "${name}" &> /dev/null || claude mcp add-json -s user "${name}" "${config}"
