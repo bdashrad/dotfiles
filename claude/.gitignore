@@ -38,5 +38,9 @@ project_clones/
 .claude/skills/synced/
 .claude/skills/.trash/
 
+# machine- and repository-specific rules (may include company content)
+.claude/rules/local/
+.claude/hooks/local/
+
 # installed per machine by the skills CLI (symlink into ~/.agents/skills)
 .claude/skills/find-skills
