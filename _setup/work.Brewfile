@@ -24,7 +24,6 @@ cask "linear"
 # openai
 cask "codex"
 
-# OneApp
 # cask "dopplerhq/doppler/doppler", trusted: true
 brew "doppler"
 cask "vercel"
