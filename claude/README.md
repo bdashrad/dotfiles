@@ -67,6 +67,7 @@ Settings for claude code and claude desktop.
 | `.claude/automode.dotfiles.json` | yes | shared auto mode `environment` entries |
 | `.claude/settings.private.json` | no (gitignored) | this machine's `model`, auto mode `environment` entries, and `mcpServers` |
 | `.claude/settings.<profile>.private.json` | no (gitignored) | the same for a [profile](#profiles), plus `excludeHooks` |
+| `.claude/rules/local/`, `.claude/hooks/local/` | no (gitignored) | this machine's work and repository rules, and extra hook patterns (`<hook>.patterns`) |
 
 * A git clean/smudge filter ([`_tools/claude-settings-filter.sh`](../_tools/claude-settings-filter.sh),
   wired up by `.gitattributes`) strips `model` and `autoMode.environment` from `settings.json` on
@@ -81,6 +82,10 @@ Settings for claude code and claude desktop.
 * Each machine's `settings.private.json` is backed up as a 1Password document. The `op://` reference
   is stored only in this clone's git config (`git config dotfiles.claudePrivateOpRef`), so vault and
   item names never reach the repo. Don't write them into any tracked file.
+* `rules/local/` and `hooks/local/` are backed up together as one archive, a separate 1Password document
+  referenced by `git config dotfiles.claudeLocalOpRef`: `_tools/claude-private-sync.sh push-local` and
+  `pull-local`. To start, create the document once (for example with `tar -czf claude-local.tar.gz -C
+  claude/.claude rules/local hooks/local` and `op document create`), then set the reference.
 * claude.ai connectors (for example Notion and Linear on the work account) come from the account, not
   this repo. Don't also add them as local MCP servers: a connected local server with the same URL appears to hide the
   connector.
@@ -100,6 +105,8 @@ the repo checked out and Claude Code using its own local config:
    `settings.private.json` 1Password reference (blank skips it; or pass it as the first argument,
    which also works without a terminal, e.g. from Claude's `!`), pulls the file (asking first if a
    local copy differs), re-runs the filter on `settings.json`, and registers that file's `mcpServers`.
+   When `dotfiles.claudeLocalOpRef` is set, it also pulls `rules/local/` and `hooks/local/`; otherwise
+   it prints how to set it.
 1. Preview the stow, which changes nothing: `stow -n -v claude`. Every existing real file or directory
    in `~/.claude` that the package links (`settings.json`, `CLAUDE.md`, `remote-settings.json`,
    `agents/`, `commands/`, `docs/`, `hooks/`, `output-styles/`, `prompts/`, `rules/`, `scripts/`,
@@ -139,10 +146,13 @@ _setup/claude-profile.sh <profile> ['op://<vault>/<item>/<file>']
 [`_setup/claude-profile.sh`](../_setup/claude-profile.sh) is safe to re-run. It:
 
 1. Stows the shared files (`CLAUDE.md`, `hooks`, `rules`, `statusline`, ...) into `~/.claude-<profile>`,
-   skipping `settings*.json` and `automode.dotfiles.json`.
+   skipping `settings*.json`, `automode.dotfiles.json`, and the default config's `rules/local/` and
+   `hooks/local/`. `rules/` and `hooks/` are real directories there, so the profile keeps its own
+   `local/` in each. Re-run it after adding a shared rule or hook, to link the new file.
 1. Runs `claude-setup.sh --profile <profile>`, which pulls the overlay, `settings.<profile>.private.json`,
    from 1Password when there's a reference (kept in `git config dotfiles.<profile>.claudePrivateOpRef`),
-   and registers the GitHub servers and the overlay's `mcpServers` in that profile.
+   pulls the profile's own local archive when there's a `dotfiles.<profile>.claudeLocalOpRef`, and
+   registers the GitHub servers and the overlay's `mcpServers` in that profile.
 1. Creates an empty overlay if there's still none.
 1. Renders the profile's `settings.json`.
 
@@ -167,8 +177,11 @@ Then open a new shell and run `claude-<profile>` to log in. Plugins, claude.ai c
 * **Settings:** the filter can smudge only one `settings.json` per clone, so a profile's `settings.json`
   is a generated real file, not a stowed link.
   [`_tools/claude-profile-render.sh`](../_tools/claude-profile-render.sh) builds it from the cleaned shared
-  `settings.json`, smudged with the overlay instead of `settings.private.json`, and drops every hook whose
-  `command` is listed in `excludeHooks`.
+  `settings.json`, smudged with the overlay instead of `settings.private.json`, drops every hook whose
+  `command` is listed in `excludeHooks`, and points the rest at `~/.claude-<profile>/hooks/`, so they read
+  the profile's `hooks/local/`, not the default's.
+* **Local files:** the profile's `rules/local/` and `hooks/local/` live in `~/.claude-<profile>`, outside
+  the repo. Back them up with `_tools/claude-private-sync.sh push-local <profile>`.
 * **Command:** [`bash/.functions`](../bash/.functions) defines `claude-profile <profile> [args]`, plus a
   `claude-<profile>` shortcut for each overlay it finds, so profile names never appear in this repo. Both
   re-render on each launch, so `/model` or `/config` changes made in a profile don't last. Put lasting
@@ -181,6 +194,8 @@ Then open a new shell and run `claude-<profile>` to log in. Plugins, claude.ai c
   (`claude-setup.sh` runs it too). If the local file differs from 1Password, `pull` asks whether to
   open both in vimdiff and edit the local one (the 1Password side is read-only), overwrite local, or
   keep local. If they still differ afterwards, it prints the `push` command to make 1Password match.
+* After editing `rules/local/` or `hooks/local/`, run `_tools/claude-private-sync.sh push-local [profile]`.
+  `pull-local` shows a diff and asks before it overwrites local files, and refuses without a terminal.
 * `/model` writes `model` into the live `settings.json`, which the filter strips on commit and the next
   checkout replaces. To keep a model on a machine, set it in that machine's `settings.private.json`.
 * `_tools/claude-settings-filter.sh` runs on every checkout, `git add`, and `git status` that touches

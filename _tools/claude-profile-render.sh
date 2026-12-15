@@ -4,7 +4,8 @@
 # The git filter can only smudge one settings.json per clone, so a profile gets a generated real file
 # instead of a stowed symlink:
 #   shared settings.json -> filter clean -> filter smudge with settings.<profile>.private.json
-#   -> drop hooks listed in that file's excludeHooks -> ~/.claude-<profile>/settings.json
+#   -> drop hooks listed in that file's excludeHooks -> point the rest at ~/.claude-<profile>/hooks/, so
+#   they read the profile's hooks/local/ -> ~/.claude-<profile>/settings.json
 # The file is overwritten on every render, so /model or /config changes made in that profile don't stick;
 # put lasting ones in settings.<profile>.private.json. Writes only when the output changes.
 #
@@ -37,12 +38,13 @@ trap 'rm -f "${tmp}"' EXIT
 
 _tools/claude-settings-filter.sh clean < claude/.claude/settings.json |
   CLAUDE_SETTINGS_PRIVATE="${private}" _tools/claude-settings-filter.sh smudge |
-  jq --argjson x "${excluded}" '
+  jq --argjson x "${excluded}" --arg p "${profile}" '
     if .hooks then
       .hooks |= (
         map_values(
           map(.hooks |= map(select(.command as $c | $x | index($c) | not)))
           | map(select(.hooks | length > 0))
+          | map(.hooks |= map(.command |= sub("^\\$HOME/\\.claude/hooks/"; "$HOME/.claude-\($p)/hooks/")))
         )
         | with_entries(select(.value | length > 0))
       )

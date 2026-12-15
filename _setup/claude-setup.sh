@@ -9,6 +9,8 @@
 #
 # --profile does the same for a profile's config directory, ~/.claude-<name>, and its
 # settings.<name>.private.json. Set up profiles with _setup/claude-profile.sh, which runs this.
+# Both also pull the gitignored local files (rules/local/, hooks/local/) when this clone has a reference
+# for them in dotfiles[.<name>].claudeLocalOpRef.
 
 set -euo pipefail
 
@@ -72,6 +74,19 @@ fi
 if [[ -n "${op_ref}" ]]; then
   "${repo}/_tools/claude-private-sync.sh" pull ${profile:+"${profile}"} ||
     echo "Could not pull $(basename "${private}"); skipping." >&2
+fi
+
+# The local rules and hook patterns (rules/local/, hooks/local/) are gitignored too, and backed up as an
+# archive per config, from a separate reference: pull them when there is one, otherwise say how to add it
+local_ref_key="dotfiles.${profile:+${profile}.}claudeLocalOpRef"
+if git -C "${repo}" config --get "${local_ref_key}" > /dev/null; then
+  "${repo}/_tools/claude-private-sync.sh" pull-local ${profile:+"${profile}"} ||
+    echo "Could not pull the local files; skipping." >&2
+else
+  echo "No 1Password reference for the local files. To back them up, store the archive as a" >&2
+  echo "1Password document (see claude/README.md), then run:" >&2
+  echo "  git -C ${repo} config ${local_ref_key} 'op://<vault>/<item>/<file>'" >&2
+  echo "  ${repo}/_tools/claude-private-sync.sh push-local${profile:+ ${profile}}" >&2
 fi
 
 # user-scoped MCP servers, from the private file's mcpServers (same shape as ~/.claude.json); the settings

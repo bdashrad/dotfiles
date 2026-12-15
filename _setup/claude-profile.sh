@@ -6,9 +6,12 @@
 #   _setup/claude-profile.sh <name> ['op://<vault>/<item>/<file>']
 #
 # 1. Links the shared files (CLAUDE.md, hooks, rules, statusline, ...) into ~/.claude-<name> with stow,
-#    skipping settings*.json and automode.dotfiles.json.
-# 2. Runs claude-setup.sh --profile <name>, which pulls the overlay (settings.<name>.private.json) from
-#    1Password when there's a reference and registers the GitHub servers and the overlay's mcpServers.
+#    skipping settings*.json, automode.dotfiles.json, and the default config's rules/local/ and hooks/local/.
+#    rules/ and hooks/ are real directories there, so the profile keeps its own local/ in them.
+#    Re-run after adding a shared rule or hook, to link it.
+# 2. Runs claude-setup.sh --profile <name>, which pulls the overlay (settings.<name>.private.json) and the
+#    profile's local files from 1Password when there are references, and registers the GitHub servers and
+#    the overlay's mcpServers.
 # 3. Creates an empty overlay if there's still none.
 # 4. Renders ~/.claude-<name>/settings.json with _tools/claude-profile-render.sh.
 
@@ -30,10 +33,21 @@ config_dir="${HOME}/.claude-${name}"
 overlay="${repo}/claude/.claude/settings.${name}.private.json"
 
 mkdir -p "${config_dir}"
+# rules/ and hooks/ must be real directories, or stow folds each into one symlink to the repo's, which
+# would share the default config's local/ with this profile; replace a folded link from an older setup
+for d in rules hooks; do
+  if [[ -L "${config_dir}/${d}" ]]; then
+    [[ "$(cd "${config_dir}/${d}" && pwd -P)" == "$(cd "${repo}" && pwd -P)/claude/.claude/${d}" ]] ||
+      { echo "Error: ${config_dir}/${d} is a symlink outside this repo; move it first." >&2; exit 1; }
+    rm "${config_dir}/${d}"
+  fi
+  mkdir -p "${config_dir}/${d}"
+done
 # settings.json is rendered instead (below); --ignore matches basenames, and ^settings keeps
-# remote-settings.json linked
+# remote-settings.json linked; stow matches (rules|hooks)/local against the
+# end of each path, which skips the default config's local/ directories
 stow -d "${repo}/claude" -t "${config_dir}" --ignore='^settings.*\.json' \
-  --ignore='^automode\.dotfiles\.json' .claude
+  --ignore='^automode\.dotfiles\.json' --ignore='(rules|hooks)/local' .claude
 
 "${repo}/_setup/claude-setup.sh" --profile "${name}" "$@"
 
