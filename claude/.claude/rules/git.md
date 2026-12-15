@@ -7,7 +7,7 @@
 * Nothing pushes to the default branch unless the user or the repository's docs allow it. Never force-push. Update a
   branch by merging its base branch in.
 * When you rebase, pass `--no-update-refs`, and back up as a branch, not a tag, because `fetch.pruneTags` deletes local
-  tags. Never create git tags.
+  tags.
 
 ## Signing
 
