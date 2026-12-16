@@ -1,6 +1,9 @@
 # Git
 
-* Work in a sibling worktree, `../.wt-<repo>-<topic>`, never in the main checkout. Pulling a main clone is fine.
+* Do all work in a sibling worktree, `../.wt-<repo>-<topic>`, created from the base branch, in every project, even for
+  small changes. Unless the user explicitly asks for work in the main checkout, never touch it: no branch switches, file
+  edits, staging, commits, stashes, or resets. Reading files, running read-only commands, and pulling a main clone are
+  fine.
 * Leave any worktree that local rules list as pinned exactly as found: no reset, stash, checkout, or commit there.
 * Stage explicit paths only. Run `export PATH="/opt/homebrew/bin:$PATH"` before `git commit`.
 * Commit trailers name the model that actually ran, for example `Claude Sonnet` when Sonnet ran, not `Claude Opus`.
