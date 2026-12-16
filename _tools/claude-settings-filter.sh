@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 
 # git clean/smudge filter for claude/.claude/settings.json (see .gitattributes)
-# clean: strip autoMode.environment and model so machine-specific values are never committed
+# clean: strip autoMode.environment, autoMode.allow, and model so machine-specific values are never committed
 # smudge: rebuild environment from settings.private.json (per machine) + automode.dotfiles.json (shared),
-#         and restore model from settings.private.json
+#         and restore allow and model from settings.private.json
 
 set -euo pipefail
 
@@ -11,10 +11,10 @@ set -euo pipefail
 private="${CLAUDE_SETTINGS_PRIVATE:-claude/.claude/settings.private.json}"
 shared=claude/.claude/automode.dotfiles.json
 
-# print a file's autoMode.environment as a JSON array, or [] if missing/invalid
-env_of() {
-  if [[ -f "$1" ]]; then
-    jq -c '.autoMode.environment // [] | if type == "array" then . else [] end' "$1"
+# print a file's autoMode.<key> as a JSON array, or [] if missing/invalid
+list_of() {
+  if [[ -f "$2" ]]; then
+    jq -c --arg k "$1" '.autoMode[$k] // [] | if type == "array" then . else [] end' "$2"
   else
     echo '[]'
   fi
@@ -31,14 +31,20 @@ model_of() {
 
 case "${1:-}" in
   clean)
-    jq 'del(.autoMode.environment) | if .autoMode == {} then del(.autoMode) else . end | del(.model)'
+    jq 'del(.autoMode.environment, .autoMode.allow) | if .autoMode == {} then del(.autoMode) else . end | del(.model)'
     ;;
   smudge)
-    # machine entries first, then shared; keep the built-in list if neither includes $defaults
-    entries=$(jq -cn --argjson p "$(env_of "$private")" --argjson s "$(env_of "$shared")" \
-      '($p + $s) as $e | if ($e | length) == 0 or any($e[]; . == "$defaults") then $e else ["$defaults"] + $e end')
-    jq --argjson e "$entries" --argjson m "$(model_of "$private")" \
-      '(if ($e | length) > 0 then .autoMode.environment = $e else . end) | if $m then .model = $m else . end'
+    # keep the built-in list if an autoMode list doesn't include $defaults
+    # shellcheck disable=SC2016 # $defaults is a literal jq string
+    with_defaults='if (. | length) == 0 or any(.[]; . == "$defaults") then . else ["$defaults"] + . end'
+    # environment: machine entries first, then shared; allow: machine entries only
+    entries=$(jq -cn --argjson p "$(list_of environment "$private")" --argjson s "$(list_of environment "$shared")" \
+      "\$p + \$s | ${with_defaults}")
+    allow=$(list_of allow "$private" | jq -c "${with_defaults}")
+    jq --argjson e "$entries" --argjson a "$allow" --argjson m "$(model_of "$private")" \
+      '(if ($e | length) > 0 then .autoMode.environment = $e else . end)
+      | (if ($a | length) > 0 then .autoMode.allow = $a else . end)
+      | if $m then .model = $m else . end'
     ;;
   *)
     echo "usage: $0 clean|smudge" >&2

@@ -65,18 +65,19 @@ Settings for claude code and claude desktop.
 | --- | --- | --- |
 | `.claude/settings.json` | yes (filtered) | shared settings: hooks, permissions, plugins, status line |
 | `.claude/automode.dotfiles.json` | yes | shared auto mode `environment` entries |
-| `.claude/settings.private.json` | no (gitignored) | this machine's `model`, auto mode `environment` entries, and `mcpServers` |
+| `.claude/settings.private.json` | no (gitignored) | this machine's `model`, auto mode `environment` and `allow` entries, and `mcpServers` |
 | `.claude/settings.<profile>.private.json` | no (gitignored) | the same for a [profile](#profiles), plus `excludeHooks` |
 | `.claude/rules/local/`, `.claude/hooks/local/` | no (gitignored) | this machine's work and repository rules, and extra hook patterns (`<hook>.patterns`) |
 
 * A git clean/smudge filter ([`_tools/claude-settings-filter.sh`](../_tools/claude-settings-filter.sh),
-  wired up by `.gitattributes`) strips `model` and `autoMode.environment` from `settings.json` on
-  commit, and on checkout rebuilds them from `settings.private.json` plus `automode.dotfiles.json`.
+  wired up by `.gitattributes`) strips `model`, `autoMode.environment`, and `autoMode.allow` from
+  `settings.json` on commit. On checkout it restores `model` and `allow` from `settings.private.json`,
+  and rebuilds `environment` from `settings.private.json` plus `automode.dotfiles.json`.
   `mcpServers` is never copied into `settings.json`; `claude-setup.sh` registers those at user scope.
 * The filter config lives in `.git/config`, which git never clones. `_setup/repo-setup.sh` sets it up
   (plus pre-commit) for each clone, and also repairs a clone whose filter points at an old path.
 * A pre-commit hook ([`_tools/check-claude-settings.sh`](../_tools/check-claude-settings.sh)) fails if
-  the staged `settings.json` still has `model` or `autoMode.environment`.
+  the staged `settings.json` still has `model`, `autoMode.environment`, or `autoMode.allow`.
 * `.stow-local-ignore` keeps `settings.private.json` and `automode.dotfiles.json` out of `~/.claude`;
   only the filter reads them.
 * Each machine's `settings.private.json` is backed up as a 1Password document. The `op://` reference
@@ -162,7 +163,7 @@ Then open a new shell and run `claude-<profile>` to log in. Plugins, claude.ai c
 ### How it works
 
 * **Overlay:** `settings.<profile>.private.json` is gitignored and holds the profile's `model`, auto mode
-  `environment` entries, `mcpServers`, and `excludeHooks`. Back it up with
+  `environment` and `allow` entries, `mcpServers`, and `excludeHooks`. Back it up with
   `_tools/claude-private-sync.sh push <profile>`.
 
     ```json
