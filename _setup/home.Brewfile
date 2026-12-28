@@ -32,7 +32,7 @@ cask "private-internet-access"
 
 # home
 cask "anylist"
-mas "Home Assistant", id: 1099568401
+mas "HomeAssistant", id: 1099568401
 
 # social
 cask "discord"
