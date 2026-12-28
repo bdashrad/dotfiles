@@ -158,7 +158,7 @@ cask "darrylmorley/whatcable/whatcable", trusted: true
 cask "ears"
 # brew "ffmpeg" --with-libvpx
 brew "graphviz"
-brew "imagemagick-full" # need full for font support
+brew "imagemagick-full", link: true # need full for font support
 cask "notunes"
 brew "optipng"
 brew "pngcrush"
