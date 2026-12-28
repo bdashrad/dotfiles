@@ -28,8 +28,7 @@ cask "soundsource"
 brew "blueutil"
 cask "bluetility"
 cask "private-internet-access"
-mas "Tailscale", id: 1475387142
-mas "Wireguard", id: 1451685025
+# mas "Wireguard", id: 1451685025
 
 # home
 cask "anylist"
