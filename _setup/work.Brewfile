@@ -8,6 +8,8 @@ go "github.com/pressly/goose/v3/cmd/goose" # database migrations
 
 # go
 go "golang.org/x/tools/gopls" # go language server
+go "github.com/jondot/goweight" # tool for analyzing Go binaries
+# go "github.com/lucasepe/modgv/modgv" # tool for visualizing Go module dependencies
 
 # communication
 # cask "microsoft-teams"

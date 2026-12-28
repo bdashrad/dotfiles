@@ -306,8 +306,6 @@ cask "visual-studio-code"
 # cask "warp"
 brew "pre-commit"
 brew "rura" # TUI for building shell pipelines
-go "github.com/jondot/goweight" # tool for analyzing Go binaries
-# go "github.com/lucasepe/modgv/modgv" # tool for visualizing Go module dependencies
 go "github.com/joho/godotenv/cmd/godotenv" # tool for loading .env files
 go "github.com/blackducksoftware/exponential-backoff-tool" # command line tool for performing intelligent retries based on the output of a shell command.
 
