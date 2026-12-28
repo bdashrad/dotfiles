@@ -37,3 +37,6 @@ brew "conftest"
 cask "gcloud-cli"
 # gcloud's python; bash/.exports pins CLOUDSDK_PYTHON to it
 brew "python@3.13"
+
+# data
+brew "libpq", link: true
