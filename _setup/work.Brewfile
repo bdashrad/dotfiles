@@ -2,7 +2,7 @@
 
 # data things
 # brew "slingdata-io/sling/sling", trusted: true
-brew "postgresql@18", link: true # keg-only, so link: true keeps psql on PATH; brings krb5
+brew "postgresql@18", link: false # keg-only, so link: true keeps psql on PATH; brings krb5
 brew "pg_partman" # postgres partition management
 go "github.com/pressly/goose/v3/cmd/goose" # database migrations
 
